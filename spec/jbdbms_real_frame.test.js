@@ -221,3 +221,28 @@ test("clears the notification when no protection is active", async () => {
     "a clean read must clear any standing alert"
   );
 });
+
+// A clearing notification carries no message, and preparePath() used to call
+// substring() on it: every fault-free read of a healthy pack threw out of the
+// protectionStatus callback, so the unit connected but never published.
+test("preparePath hands back a missing message instead of throwing", async () => {
+  const sensor = await buildSensor();
+
+  assert.equal(sensor.preparePath(undefined), undefined);
+  assert.equal(sensor.preparePath(null), null);
+  assert.equal(
+    sensor.preparePath("electrical.batteries.{batteryID}.protectionStatus"),
+    "electrical.batteries.house1.protectionStatus"
+  );
+});
+
+test("a raised alert carries its message under the SignalK `message` key", async () => {
+  const app = appStub();
+  const sensor = await buildSensor({ app });
+
+  sensor.emitNotification("notifications.x", "alert", "pack {batteryID} hot");
+
+  const { value } = app.deltas[0].updates[0].values[0];
+  assert.equal(value.message, "pack house1 hot");
+  assert.equal(value.msg, undefined);
+});

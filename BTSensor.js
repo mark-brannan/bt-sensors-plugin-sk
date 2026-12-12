@@ -1217,6 +1217,9 @@ class BTSensor extends EventEmitter {
     }
 
     preparePath(str) {
+        // Nothing to substitute in a non-string (a cleared notification has
+        // no message); hand it back rather than throw on str.substring.
+        if (typeof str !== 'string') return str
         const regex = /\{([^}]+)\}/g;
         let match;
         let resultString = "";
@@ -1336,10 +1339,9 @@ class BTSensor extends EventEmitter {
 
   emitNotification(path, state, message, method = ["visual", "sound"]){
     if (!this._app) return
-    const msg = this.preparePath(message)
     const value = state == null
         ? null
-        : { state, method, msg }
+        : { state, method, message: this.preparePath(message) }
     this._app.handleMessage('bt-sensors-plugin-sk', {
         updates: [{
             $source: this.getName(),
